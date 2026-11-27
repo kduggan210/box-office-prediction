@@ -19,17 +19,15 @@ TICKS = np.log([1e6, 1e7, 1e8, 1e9])
 LABELS = ["$1M", "$10M", "$100M", "$1B"]
 LEARNING_RATE, MAX_ROUNDS = 0.05, 600
 
-# ---------------------------------------------------------------------------
 # 1. Data, split by time
-# ---------------------------------------------------------------------------
 films = pd.read_csv("data/processed/features.csv")
 films = films[films["has_budget"] == 1]
 features = list(pd.read_csv("data/processed/feature_groups.csv")["feature"])
 
 train = films[films["release_year"] <= 2019]
 test = films[films["release_year"] >= 2022]
-fit_part = train[train["release_year"] <= 2015]          # for choosing settings: learn from 2000-2015 ...
-valid = train[train["release_year"] >= 2016]             # ... and check on 2016-2019
+fit_part = train[train["release_year"] <= 2015]          # for choosing settings: learn from 2000-2015
+valid = train[train["release_year"] >= 2016]             # check on 2016-2019
 y_train, y_test = train["log_gross_adj"], test["log_gross_adj"]
 print(f"{len(train)} training films, {len(test)} test films, {len(features)} features")
 
@@ -47,9 +45,7 @@ def booster(depth, rounds):
                         subsample=0.8, colsample_bytree=0.8, random_state=0, eval_metric="rmse")
 
 
-# ---------------------------------------------------------------------------
 # 2. Choosing the depth and the number of rounds
-# ---------------------------------------------------------------------------
 results_by_depth = {}
 for depth in (2, 3, 4, 6):
     m = booster(depth, MAX_ROUNDS)
@@ -71,9 +67,7 @@ best_round = int(summary.loc[summary["tree depth"] == best_depth, "best round"].
 rounds = int(round(best_round * 1.1))                    # a bit more data at the final fit, so a few more rounds
 print(f"chosen: depth {best_depth}, {rounds} rounds")
 
-# ---------------------------------------------------------------------------
 # 3. Final model
-# ---------------------------------------------------------------------------
 final = booster(best_depth, rounds).fit(train[features], y_train)
 pred = final.predict(test[features])
 results = pd.DataFrame({"always guess the average": score(y_test, np.full(len(test), y_train.mean())),
@@ -81,17 +75,13 @@ results = pd.DataFrame({"always guess the average": score(y_test, np.full(len(te
 print("\nScores on the 2022-2025 films:")
 print(results.to_string())
 
-# ---------------------------------------------------------------------------
 # 4. Look inside: shuffle one feature at a time; a big drop in R2 means the model relied on it
-# ---------------------------------------------------------------------------
 shuffled = permutation_importance(final, test[features], y_test, n_repeats=5, random_state=0, scoring="r2")
 importance = pd.Series(shuffled.importances_mean, index=features).sort_values(ascending=False)
 print("\nMost important features (drop in test R2 when the feature is shuffled):")
 print(importance.head(10).round(3).to_string())
 
-# ---------------------------------------------------------------------------
 # 5. Pictures
-# ---------------------------------------------------------------------------
 learned, unseen = results_by_depth[best_depth]
 fig, ax = plt.subplots(figsize=(7.5, 4.5))
 ax.plot(range(1, MAX_ROUNDS + 1), learned, color="#3b6ea5", label="films it learns from (2000-2015)")

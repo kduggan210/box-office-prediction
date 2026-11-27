@@ -16,9 +16,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 TICKS = np.log([1e6, 1e7, 1e8, 1e9])
 LABELS = ["$1M", "$10M", "$100M", "$1B"]
 
-# ---------------------------------------------------------------------------
 # 1. Data, split by time
-# ---------------------------------------------------------------------------
 films = pd.read_csv("data/processed/features.csv")
 films = films[films["has_budget"] == 1]
 features = list(pd.read_csv("data/processed/feature_groups.csv")["feature"])
@@ -49,9 +47,7 @@ def rmse(model, data):
     return float(np.sqrt(np.mean((model.predict(data[features]) - data["log_gross_adj"]) ** 2)))
 
 
-# ---------------------------------------------------------------------------
 # 2. Choosing the tree depth
-# ---------------------------------------------------------------------------
 depths = [2, 4, 6, 8, 12, None]                          # None = grow trees as deep as the data allows
 rows = []
 for depth in depths:
@@ -64,9 +60,7 @@ print(curve.round(3).to_string(index=False))
 best_depth = depths[int(curve["error on 2016-2019"].idxmin())]
 print(f"chosen depth = {best_depth if best_depth is not None else 'unlimited'}")
 
-# ---------------------------------------------------------------------------
 # 3. How many trees are enough? (error on 2016-2019 as trees are added one by one)
-# ---------------------------------------------------------------------------
 imputer = SimpleImputer(strategy="median").fit(fit_part[features])
 big = RandomForestRegressor(n_estimators=300, max_depth=best_depth, min_samples_leaf=3, n_jobs=-1, random_state=0)
 big.fit(imputer.transform(fit_part[features]), fit_part["log_gross_adj"])
@@ -74,9 +68,7 @@ per_tree = np.array([t.predict(imputer.transform(valid[features])) for t in big.
 running_average = np.cumsum(per_tree, axis=0) / np.arange(1, len(per_tree) + 1)[:, None]
 tree_error = np.sqrt(((running_average - valid["log_gross_adj"].values) ** 2).mean(axis=1))
 
-# ---------------------------------------------------------------------------
 # 4. Final model
-# ---------------------------------------------------------------------------
 final = forest(300, best_depth).fit(train[features], y_train)
 pred = final.predict(test[features])
 results = pd.DataFrame({"always guess the average": score(y_test, np.full(len(test), y_train.mean())),
@@ -84,17 +76,13 @@ results = pd.DataFrame({"always guess the average": score(y_test, np.full(len(te
 print("\nScores on the 2022-2025 films:")
 print(results.to_string())
 
-# ---------------------------------------------------------------------------
 # 5. Look inside: shuffle one feature at a time; a big drop in R2 means the model relied on it
-# ---------------------------------------------------------------------------
 shuffled = permutation_importance(final, test[features], y_test, n_repeats=5, random_state=0, scoring="r2")
 importance = pd.Series(shuffled.importances_mean, index=features).sort_values(ascending=False)
 print("\nMost important features (drop in test R2 when the feature is shuffled):")
 print(importance.head(10).round(3).to_string())
 
-# ---------------------------------------------------------------------------
 # 6. Pictures
-# ---------------------------------------------------------------------------
 fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.3))
 x = range(len(curve))
 ax[0].plot(x, curve["error on 2000-2015"], marker="o", color="#3b6ea5", label="films it learned from (2000-2015)")
