@@ -1,29 +1,3 @@
-"""
-Build the model features from the adjusted table.
-
-Reads   data/processed/movies_adjusted.csv    (adjust_cpi.py)
-        data/processed/tmdb_collections.csv   (tmdb_collections.py)
-        data/processed/tmdb_people.csv        (tmdb_import.py)
-Writes  data/processed/features.csv           identifiers, target, and numeric features
-        data/processed/feature_groups.csv     feature -> group, for add/remove-a-group experiments
-
-Feature groups: budget, content, timing, studio, franchise, director, actor
-
-Target: log_gross_adj = ln(domestic gross in constant 2025 dollars).
-
-NO LEAKAGE. Nothing here uses the film's own gross, and nothing from after its release:
-  - post_* columns (opening gross, theaters) are not used at all.
-  - Track-record and franchise features use only films whose wide release was at least
-    MIN_GAP_DAYS before this film's (default 8 weeks), so their gross is essentially known.
-    The script asserts this on every row it builds.
-  - "is a sequel" means an EARLIER film exists in the collection. "Belongs to a collection"
-    would partly encode success, because a first film only joins a collection if sequels follow.
-  - Histories only count films in this data (wide releases from 2000). A director's earlier
-    career, or a film that was never wide, is invisible, so histories are thin early on
-    and for newcomers. Missing means "no history in the data"; counts say how thin.
-
-Usage (from repo root):   python src/build_features.py
-"""
 import re
 import sys
 import pathlib

@@ -1,19 +1,3 @@
-"""
-Box Office Mojo importer -> SQLite
-
-Stage 1: fetch + cache yearly pages (2000-2025), parse rows incl. release links
-Stage 2: fetch + cache each wide-release page for MPAA rating, runtime, IMDb ID
-Results land in data/processed/movies.db (tables: bom_years, bom_releases)
-
-Usage:
-    python src/bom_import.py years      # stage 1
-    python src/bom_import.py releases   # stage 2 (slow: one request per movie)
-
-IMPORTANT: I could not test this against the live site. Run stage 1 for one
-year first, inspect the printed columns, and adjust COLUMN_MAP / the release
-page parser if the page layout differs from what I assumed.
-Check Box Office Mojo's terms of use before scraping.
-"""
 import re
 import sys
 import time

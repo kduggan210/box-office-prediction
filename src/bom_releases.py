@@ -1,24 +1,3 @@
-"""
-Stage 2: Box Office Mojo release pages -> table bom_release_details
-
-Reads every wide release in bom_wide, fetches (and caches) its release page,
-and extracts MPAA rating, runtime, genres, release date, budget, opening
-gross, IMDb ID and a domestic gross guess. EVERY label/value pair found in the
-page's summary section is also saved as JSON in `summary_json`, so a field we
-did not plan for can be recovered later without re-requesting anything.
-
-Built to run unattended:
-  - resumable: releases already in bom_release_details are skipped
-  - retries failed requests with a growing pause
-  - one bad page is logged to bom_release_failures and skipped
-  - stops itself if 25 pages in a row fail (probably blocked or offline)
-  - saves progress every 50 pages
-
-Usage (from repo root):
-    python src/bom_releases.py --limit 20     # test batch first
-    python src/bom_releases.py                # everything not yet parsed
-
-"""
 import re
 import json
 import time

@@ -1,24 +1,3 @@
-"""
-XGBOOST: trees built one after another, each fixing the mistakes of the ones before it.
-
-The idea
-    A random forest grows its trees independently and averages them. XGBoost ("gradient boosting")
-    grows them in sequence: the first tree makes a rough prediction, the second tree is trained to
-    correct that tree's errors, the third corrects what is still wrong, and so on. Each tree adds a
-    small correction (set by the learning rate). Too few rounds underfit; too many overfit.
-
-Steps
-    1. Load the films and split by time: learn from 2000-2019, test on 2022-2025.
-    2. Choosing settings: fit on 2000-2015 and watch the error on 2016-2019 after every round.
-       Pick the tree depth and number of rounds where that error is lowest.
-    3. Refit on all of 2000-2019 with that many rounds and score on 2022-2025.
-    4. Look inside: which features matter? (shuffle one feature and see how much the score drops.)
-    5. Pictures, including the training-vs-validation loss curve.
-
-XGBoost handles missing values by itself, so nothing is filled in.
-
-Usage (from repo root):   python src/models/xgboost_model.py        (needs: python -m pip install xgboost)
-"""
 import pathlib
 
 import numpy as np

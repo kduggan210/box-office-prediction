@@ -1,23 +1,3 @@
-"""
-RANDOM FOREST: many decision trees, averaged.
-
-The idea
-    A decision tree predicts by asking a chain of yes/no questions ("is the budget over $50M? is it a
-    sequel?") and ending at an average gross. One tree is jumpy and overfits, so a random forest grows
-    many trees, each on a random sample of films and a random subset of features, and averages them.
-    Unlike linear regression, trees can capture "it depends" patterns without being told.
-
-Steps
-    1. Load the films and split by time: learn from 2000-2019, test on 2022-2025.
-    2. Choosing tree depth: fit on 2000-2015 and measure the error on 2016-2019. Deeper trees fit the
-       training films better but can overfit.
-    3. Check how many trees are enough (the error flattens out).
-    4. Refit on all of 2000-2019 and score on 2022-2025.
-    5. Look inside: which features matter? (shuffle one feature and see how much the score drops.)
-    6. Pictures.
-
-Usage (from repo root):   python src/models/random_forest.py        (about a minute or two)
-"""
 import pathlib
 
 import numpy as np

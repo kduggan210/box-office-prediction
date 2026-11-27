@@ -1,27 +1,3 @@
-"""
-Build the modeling table from the exported CSVs (no database needed).
-
-Reads (data/processed/):  bom_movies.csv, bom_wide_weekend.csv, bom_tmdb_match.csv, tmdb_movies.csv
-Writes (data/processed/):
-  movies_clean.csv               one row per film kept
-  removed_rows.csv               every film removed, with the reason
-  review_event_candidates.csv    kept films that MIGHT be event cinema (you decide)
-  review_year_gap.csv            kept films with a re-release label or a 2-9 year gap
-  manual_exclude.csv             (optional, you create it) a column `release_path` of films to drop too
-
-Rows are removed for the FIRST matching reason, in this order:
-  no_tmdb_match   TMDB has no movie record: opera broadcasts, TV episodes, live events
-  before_2000     released before 2000 (carryover from the previous year's chart)
-  event_cinema    unambiguous live-event wording or a performing-arts company
-  rerelease       a later run of a film already in the data, a re-release label with a
-                  2+ year gap to TMDB's original date, or a 10+ year gap with no label
-  manual          listed in manual_exclude.csv
-
-Columns starting with post_ are only known AFTER release. Keep them for analysis,
-never use them as model inputs.
-
-Usage (from repo root):   python src/build_dataset.py
-"""
 import re
 import pathlib
 import datetime as dt

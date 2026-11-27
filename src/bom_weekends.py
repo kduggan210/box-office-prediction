@@ -1,23 +1,3 @@
-"""
-Box Office Mojo weekend charts -> complete wide-release list
-
-For each year, read the weekend index (/weekend/by-year/YEAR/), collect the
-link to every weekend page, fetch + cache each one, and parse the table.
-Then collapse to one row per release and keep releases that opened or played
-in 600+ theaters at any point.
-
-Writes to data/processed/movies.db:
-  bom_weekends  one row per (weekend, release)
-  bom_wide      one row per wide release (this replaces bom_years as the
-                input to stage 2 in bom_import.py)
-
-Usage (run from repo root):
-    python src/bom_weekends.py 2006        # test a single year first
-    python src/bom_weekends.py             # all years 2000-2025
-
-NOT TESTED against the live site. Check the printed weekend counts (expect
-about 52-53 per year) and the column list before running every year.
-"""
 import re
 import sys
 import pathlib

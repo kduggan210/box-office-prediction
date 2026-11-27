@@ -1,15 +1,3 @@
-"""
-Exploratory data analysis: report-ready figures and a text summary.
-
-Reads   data/processed/features.csv         (build_features.py)
-        data/processed/movies_adjusted.csv  (adjust_cpi.py)
-Writes  reports/figures/*.png               one file per figure
-        reports/eda_summary.txt             the tables printed below, for copying into the report
-
-All dollar amounts are constant 2025 dollars. Needs matplotlib.
-
-Usage (from repo root):   python src/eda.py
-"""
 import pathlib
 
 import numpy as np

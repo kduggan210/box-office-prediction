@@ -1,27 +1,3 @@
-"""
-Convert dollar columns to constant (BASE_YEAR) dollars with the CPI-U.
-
-Reads   data/processed/movies_clean.csv       (from build_dataset.py)
-        data/external/CPIAUCNS.csv            (FRED series CPIAUCNS: CPI-U, all items,
-                                               not seasonally adjusted; columns: date, value)
-Writes  data/processed/movies_adjusted.csv    movies_clean plus:
-          cpi_release_month   CPI in the film's wide-release month
-          cpi_factor          BASE_YEAR average CPI / cpi_release_month
-          domestic_gross_adj, budget_adj, post_opening_gross_adj   (nominal x cpi_factor)
-The original nominal columns are left untouched.
-
-Choices (state them in the report):
-  - Both gross and budget use the CPI of the wide-release month. Gross accrues over the
-    weeks after release, so this is a close approximation; budgets were spent earlier, so it
-    slightly understates their inflation adjustment. A constant-dollar budget is a modeling
-    input, so keep it consistent with the gross.
-  - The BASE_YEAR level is the average of its twelve monthly values.
-  - BLS did not collect October 2025 data (federal shutdown), so FRED leaves it blank. It is
-    filled by linear interpolation between September and November. Any gap longer than two
-    consecutive months stops the script instead of being guessed.
-
-Usage (from repo root):   python src/adjust_cpi.py
-"""
 import sys
 import pathlib
 

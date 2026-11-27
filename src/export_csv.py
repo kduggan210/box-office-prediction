@@ -1,10 +1,3 @@
-"""
-Export the joined Box Office Mojo tables to a small CSV that can be committed
-to git (data/processed/bom_movies.csv). The raw cache and movies.db stay local.
-
-Usage (from repo root):
-    python src/export_csv.py
-"""
 import pandas as pd
 from sqlalchemy import create_engine, inspect
 

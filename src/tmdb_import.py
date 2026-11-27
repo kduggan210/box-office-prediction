@@ -1,34 +1,3 @@
-"""
-TMDB importer: budget, runtime, franchise, studios, director(s) and cast for every
-unique IMDb ID in the Box Office Mojo data.
-
-For each IMDb ID:   /find/{imdb_id}  ->  TMDB movie id  ->  /movie/{id}?append_to_response=credits
-Raw JSON is cached under data/raw/tmdb_find and data/raw/tmdb_movie.
-
-Tables written to data/processed/movies.db:
-  tmdb_movies      one row per IMDb ID (budget, collection, studios, directors, lead actor)
-  tmdb_people      one row per (film, person): directors plus the top 10 billed cast
-  tmdb_failures    IDs that could not be fetched or parsed (rerun to retry)
-  bom_tmdb_match   one row per Box Office Mojo film with title and year checks (see below)
-
-Match checks, because Box Office Mojo IDs were wrong for some films once already:
-  title_suspect  TMDB's title and ours look unrelated -> possibly the wrong film
-  year_suspect   our release year is 2+ years after TMDB's -> usually a re-release of an
-                 older film (keep the original run only), occasionally a wrong match
-
-Setup (PowerShell):   $env:TMDB_API_KEY = "your_key"
-  Accepts either the v3 API key or the v4 read access token (starts with "eyJ").
-
-Usage (from repo root):
-    python src/tmdb_import.py --limit 20     # test batch first
-    python src/tmdb_import.py                # everything not yet fetched
-    python src/tmdb_import.py --reset        # drop the tmdb tables, rebuild from cached JSON
-
-Works on the machine that has movies.db; if the bom tables are missing it falls back to
-data/processed/bom_movies.csv, so it also runs from a fresh clone.
-
-NOT TESTED against the live API. Check the 20-film test before the full run.
-"""
 import os
 import re
 import sys
