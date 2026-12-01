@@ -22,10 +22,12 @@ Forest, and XGBoost.
 | Franchise release dates (for the sequel flag) | `src/tmdb_collections.py` | done |
 | Feature engineering (56 features, 7 groups) | `src/build_features.py` | done |
 | Exploratory data analysis | `src/eda.py` | done |
-| Linear regression | `src/model_linear.py` | done (mid-project) |
-| Ridge regression | `src/model_ridge.py` | done (mid-project) |
-| Random forest | `src/model_random_forest.py` | planned (final report) |
-| XGBoost | `src/model_xgboost.py` | planned (final report) |
+| Linear regression | `src/model_linear.py` | done |
+| Ridge regression | `src/model_ridge.py` | done |
+| Random forest | `src/model_random_forest.py` | done |
+| XGBoost | `src/model_xgboost.py` | done |
+| Time split vs random split (cost of the market shift) | `src/model_random_split.py` | done |
+| Error analysis (by year, by budget band, worst misses) | `src/model_error_analysis.py` | done |
 
 ## Setup
 
@@ -66,7 +68,6 @@ python src/adjust_cpi.py              # constant-dollar columns -> movies_adjust
 python src/tmdb_collections.py        # release dates of every film in each franchise
 python src/build_features.py          # features.csv, feature_groups.csv
 python src/eda.py                     # figures and summary tables for exploration
-python src/make_diagram.py            # pipeline diagram for the report
 ```
 
 Then the four models. Each is a short, standalone script (no shared helper file):
@@ -74,12 +75,21 @@ Then the four models. Each is a short, standalone script (no shared helper file)
 ```
 python src/model_linear.py
 python src/model_ridge.py
-python src/model_random_forest.py    # about a minute or two
-python src/model_xgboost.py    # needs: python -m pip install xgboost
+python src/model_random_forest.py     # about a minute or two
+python src/model_xgboost.py           # needs: python -m pip install xgboost
+```
+
+And the two follow-up analyses, which refit all four models with the settings
+chosen above (a few minutes each):
+
+```
+python src/model_random_split.py      # same models, time split vs random split
+python src/model_error_analysis.py    # error by year and budget band, worst misses
 ```
 
 Everything from `build_dataset.py` onward reads only the committed CSVs, so it can
-run without the database or the raw cache.
+run without the database or the raw cache. Random seeds are fixed, so the model
+scripts reproduce the results below.
 
 Notes:
 
@@ -100,6 +110,8 @@ Notes:
 - `tmdb_collections.py` reads `movies_clean.csv` and makes about 590 requests
   (one per franchise), cached under `data/raw/tmdb_collection/`.
 - `adjust_cpi.py` needs `data/external/CPIAUCNS.csv` (see Data sources).
+- `src/check_bom_years.py` is a small diagnostic that counts wide releases near the
+  bottom of the yearly lists; it is not part of the pipeline.
 
 All parsed tables are stored in `data/processed/movies.db` (SQLite):
 
@@ -158,7 +170,8 @@ All parsed tables are stored in `data/processed/movies.db` (SQLite):
 - **Manual exclusions (16):** films whose theatrical run was not their primary
   release (e.g., Disney+-first Pixar films with a small 2024 theatrical run),
   plus concert films, filmed stage shows and TV specials. They are listed in
-  `manual_exclude.csv` (a column of `release_path`).
+  `manual_exclude.csv` (a column of `release_path`); `manual_exclude_suggested.csv`
+  is the candidate list it was built from.
 
 **Kept but flagged for review:** `delayed_release` (foreign or festival films
 with a 2-9 year gap to TMDB's date), `event_review` (possible event cinema, such
@@ -220,12 +233,14 @@ The four model scripts share one simple recipe, so they can be compared fairly:
 2. **Target:** ln(domestic gross in 2025 dollars). In logs, an error is a
    percentage miss, which suits grosses from $0.1M to $1B.
 3. **Split by time**, so nothing from the future predicts the past: learn from
-   films released 2000-2019, test on 2022-2025. (2020-2021, the pandemic years,
-   are left out of both.)
+   the 2,965 films released 2000-2019, test on the 505 films from 2022-2025.
+   (2020-2021, the pandemic years, are left out of both.)
 4. **Choosing settings:** a model's one or two settings (Ridge's penalty, the
    forest's tree depth, XGBoost's depth and number of rounds) are chosen by
-   learning from 2000-2015 and checking on 2016-2019, then the model is refit on
-   all of 2000-2019.
+   learning from the 2,360 films of 2000-2015 and checking on the 605 films of
+   2016-2019, then the model is refit on all of 2000-2019. The chosen settings
+   are ridge alpha 10, a random forest of 300 trees with depth 12, and XGBoost
+   with depth 6 and 167 rounds (learning rate 0.05).
 5. **Score on the test films** with three easy numbers: R2 (1 = perfect, 0 = no
    better than guessing the average), the typical miss as a multiple (2.0 = off by
    a factor of 2), and the share of films predicted within a factor of 2. An
@@ -239,19 +254,26 @@ The four model scripts share one simple recipe, so they can be compared fairly:
 Missing values are filled with the training median for linear, Ridge and the
 forest; XGBoost handles them natively.
 
-## Results so far (mid-project)
+## Results
 
 Films with a recorded budget, scored on the 2022-2025 films (n = 505):
 
 | Model | R2 | Typical miss | Within 2x |
 |-------|----|--------------|-----------|
-| Always guess the average | -0.32 | 3.4x | 27% |
-| Linear regression, budget only | 0.21 | 2.3x | 42% |
-| Linear regression, all 56 features | 0.28 | 2.2x | 46% |
-| Ridge regression | 0.28 | 2.2x | 46% |
+| Always guess the average | -0.32 | 3.41x | 27.1% |
+| Linear regression, budget only | 0.21 | 2.33x | 41.8% |
+| Linear regression, all 56 features | 0.28 | 2.15x | 45.9% |
+| Ridge regression (alpha = 10) | 0.28 | 2.15x | 45.9% |
+| Random forest (depth 12) | 0.34 | 2.17x | 45.1% |
+| XGBoost (depth 6, 167 rounds) | 0.34 | 2.09x | 47.1% |
 
+- All four models beat the baseline by a wide margin. The random forest and
+  XGBoost add about 0.06 of R2 over the linear models. XGBoost has the smallest
+  typical miss and the random forest the highest R2; the difference between the two
+  is within the noise of a 505-film test set.
 - Budget alone carries most of the signal: a 10% bigger budget goes with about a
-  6% bigger gross. The other 55 features add about 0.07 of R2.
+  6% bigger gross, and it is by far the most important feature in the tree models
+  as well. The other 55 features add about 0.07 of R2 to the linear model.
 - Ridge scores the same as plain linear regression. With ~3,000 films and 56
   features there is little to shrink; its error is flat across small penalties
   (about 0.83 on 2000-2015 films and 0.93 on the unseen 2016-2019 films).
@@ -259,12 +281,37 @@ Films with a recorded budget, scored on the 2022-2025 films (n = 505):
   earn less than the 2000-2019 average: the market changed between the training
   and test years.
 
-Random forest and XGBoost results will be added for the final report.
+**Cost of the market shift** (`model_random_split.py`): the same models and
+settings on a random split with the same sizes (average of 5 draws).
+
+| Model | R2 time split | R2 random split | Within 2x time | Within 2x random |
+|-------|---------------|-----------------|----------------|------------------|
+| Always guess the average | -0.32 | 0.00 | 27.1% | 43.1% |
+| Linear regression | 0.28 | 0.45 | 45.9% | 57.6% |
+| Ridge regression | 0.28 | 0.45 | 45.9% | 57.5% |
+| Random forest | 0.34 | 0.46 | 45.1% | 58.6% |
+| XGBoost | 0.34 | 0.48 | 47.1% | 60.1% |
+
+The random split is optimistic because it lets the models see the market they are
+tested on; the time split is the honest estimate for forecasting new films.
+
+**Error analysis** (`model_error_analysis.py`, XGBoost on the 2022-2025 films):
+
+- The models over-predict by about 1.9x on average, and the bias is similar in every
+  test year (about 1.6x to 2.0x).
+- The error is concentrated in films with budgets under $60M (typical miss about
+  2.4-2.6x, predicted about twice actual). Films over $60M are predicted better
+  (typical miss 1.6-1.8x).
+- The biggest under-predictions are breakout hits (e.g., *Top Gun: Maverick*,
+  *Barbie*, *Sound of Freedom*); the biggest over-predictions are mostly niche,
+  streaming-first or event releases (e.g., *Wake Up Dead Man*, a Netflix film with a
+  short theatrical run in about 600 theaters).
 
 ## Data sources
 
 - Box Office Mojo (boxofficemojo.com) — domestic gross, theaters, MPAA rating
-- TMDB (themoviedb.org) — metadata, cast, crew, franchise collections
+- TMDB (themoviedb.org) — metadata, cast, crew, franchise collections.
+  *This product uses the TMDB API but is not endorsed or certified by TMDB.*
 - FRED CPIAUCNS (fred.stlouisfed.org/series/cpiaucns) — Consumer Price Index for
   All Urban Consumers, all items, not seasonally adjusted. Download the CSV and
   save it as `data/external/CPIAUCNS.csv` (committed; the file is small).
@@ -275,12 +322,18 @@ reusing this code.
 ## Known limitations
 
 - One test window (2022-2025); results may differ for other periods.
-- A clear era shift: models trained on 2000-2019 over-predict recent films.
+- A clear era shift: models trained on 2000-2019 over-predict recent films, and
+  the random-split comparison above shows what it costs.
 - The model scripts report no confidence intervals, and the test set is modest
   (505 films), so small score differences between models should not be
   over-interpreted.
 - Films with no recorded budget (about 23% of 2020s films) are left out of the
   modeling.
+- A few streaming-first or event releases (e.g., *Wake Up Dead Man*, the *Eras Tour*
+  concert film) reach the 600-theater cutoff without a normal theatrical run, and
+  the cleaning rules do not catch all of them.
+- No audience signals (marketing spend, trailer views, search interest) are in the
+  features, so breakout hits are not predictable.
 - Director and actor histories are thin early in the data (the data starts in
   2000) and for newcomers.
 - A day-and-date-streaming flag for 2020-2021 Warner Bros. and Disney releases
@@ -288,21 +341,24 @@ reusing this code.
 
 ## Data not included in the repo
 
-`data/raw/` (cached HTML and JSON) and the SQLite database are excluded via
+`data/raw/` (cached HTML and JSON), the SQLite database and `reports/` (figures and
+summary text files, regenerated by `eda.py` and the model scripts) are excluded via
 `.gitignore`. To rebuild from scratch, run the pipeline above (several hours of
 requests). The small CSV exports in `data/processed/` are committed
 (`bom_movies.csv`, `tmdb_movies.csv`, `tmdb_people.csv`, `bom_tmdb_match.csv`,
 `bom_wide_weekend.csv`, `movies_clean.csv`, `movies_adjusted.csv`,
 `tmdb_collections.csv`, `features.csv`, `feature_groups.csv`, `removed_rows.csv`,
-the `review_*.csv` files and `manual_exclude.csv`), so cleaning, feature
+the `review_*.csv` files and the `manual_exclude*.csv` files), so cleaning, feature
 engineering and modeling can be done without the raw cache or the database.
 
 ## Repository layout
 
 ```
-src/              data pipeline, features, EDA and the four model scripts
+src/              data pipeline, features, EDA, the four model scripts and the
+                  two follow-up analyses
 data/raw/         cached HTML / API JSON (not committed)
 data/external/    CPIAUCNS.csv (inflation index from FRED)
 data/processed/   SQLite DB (not committed) and small CSV exports
-reports/figures/  EDA and diagram figures; basic/ holds the model figures
+reports/          EDA figures, model figures (basic/) and text summaries (not
+                  committed; regenerated by the scripts)
 ```
