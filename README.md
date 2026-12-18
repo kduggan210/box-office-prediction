@@ -402,7 +402,7 @@ reports/tables/   CSV outputs of followup_analysis.py: missing-budget comparison
                   bootstrap intervals and model differences, feature-group importance
 docs/images/      README charts (from readme_charts.py) and the TMDB logo
 ```
-Figures are written to reports/figures/ when the scripts run and are not committed.
+Other figures are written to reports/figures/ when the scripts run and are not committed.
 
 ## Credits
 
