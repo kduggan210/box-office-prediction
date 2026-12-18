@@ -28,6 +28,8 @@ Forest, and XGBoost.
 | XGBoost | `src/model_xgboost.py` | done |
 | Time split vs random split (cost of the market shift) | `src/model_random_split.py` | done |
 | Error analysis (by year, by budget band, worst misses) | `src/model_error_analysis.py` | done |
+| Lasso regression (extra; shows which features survive a penalty) | `src/model_lasso.py` | done |
+| Follow-up analyses (missing-budget bias, bootstrap intervals, feature-group importance) | `src/followup_analysis.py` | done |
 
 ## Setup
 
@@ -87,9 +89,19 @@ python src/model_random_split.py      # same models, time split vs random split
 python src/model_error_analysis.py    # error by year and budget band, worst misses
 ```
 
+Two scripts were added after the final report (a few minutes in total):
+
+```
+python src/model_lasso.py             # lasso: an extra model that also shows which features survive a penalty
+python src/followup_analysis.py       # missing-budget bias, bootstrap intervals, feature-group importance
+                                      # (writes CSV tables to reports/tables/)
+```
+
 Everything from `build_dataset.py` onward reads only the committed CSVs, so it can
 run without the database or the raw cache. Random seeds are fixed, so the model
-scripts reproduce the results below.
+scripts reproduce the results below. (XGBoost uses row subsampling and can differ
+slightly across xgboost versions and thread counts, so pin versions with
+`python -m pip freeze` if you need exact numbers.)
 
 Notes:
 
@@ -145,8 +157,20 @@ All parsed tables are stored in `data/processed/movies.db` (SQLite):
   `total_gross_seen` in `bom_wide` is only a lower bound taken from weekend
   charts and is used as a sanity check.
 - **Budget** is missing on Box Office Mojo for 41% of films. TMDB fills most of
-  the gaps, and 92% of the cleaned films have a budget from one source or the
-  other.
+  the gaps, and 92% of the cleaned films (3,600 of 3,911) have a budget from one
+  source or the other.
+- **Films without a budget are left out of the models, and they are not a random
+  subset** (`src/followup_analysis.py`). The 311 films without a budget are about
+  3% of releases before 2018, 8-11% in 2018-2019 and 22-23% from 2020 on, so 151 of
+  the 656 wide releases in the 2022-2025 test period are excluded. They are much
+  smaller films: median inflation-adjusted gross $2.8M against $52.7M for films
+  with a budget, 26% from big-six studios against 67%, and 8% sequels against 16%.
+  Weighting the test films by their estimated chance of having a budget lowers test
+  R2 by about 0.06 (for example 0.34 to 0.28 for the random forest), and a
+  budget-free model misses the unbudgeted test films by a typical factor of 11-13.
+  The reported scores therefore describe films with a reported budget and probably
+  overstate accuracy across all wide releases. A budget-based forecast should not be
+  applied to a film whose budget is unknown.
 
 ## Data cleaning
 
@@ -307,6 +331,23 @@ tested on; the time split is the honest estimate for forecasting new films.
   streaming-first or event releases (e.g., *Wake Up Dead Man*, a Netflix film with a
   short theatrical run in about 600 theaters).
 
+**Uncertainty and feature importance** (`followup_analysis.py`, `model_lasso.py`):
+
+- Resampling the 505 test films 5,000 times, the tree models beat linear regression
+  on R2 by about 0.06 (95% interval roughly 0.02 to 0.10), the only clearly separated
+  difference. Differences in typical miss and in the share within 2x are not
+  distinguishable from zero, and the random forest and XGBoost are tied. Across ten
+  random seeds, XGBoost's within-2x share moves between about 45% and 47%.
+- Studio is the clear second factor after budget: adding it to budget alone raises
+  test R2 by about 0.10 in both tree models, then franchise history (about +0.02 to
+  +0.04). Timing, director and lead-actor groups add little. Models without budget
+  reach only R2 0.09-0.18. These ablations score the test films, so they are
+  descriptive and should not be used to choose settings.
+- Lasso keeps 46 of 56 features at its chosen penalty (test R2 0.27, about the same as
+  ridge). The features that survive its strongest penalties are budget, sequel,
+  big-six studio, non-major studio, director track record and the previous film's
+  gross.
+
 ## Data sources
 
 - Box Office Mojo (boxofficemojo.com) — domestic gross, theaters, MPAA rating
@@ -320,11 +361,16 @@ tested on; the time split is the honest estimate for forecasting new films.
 - One test window (2022-2025); results may differ for other periods.
 - A clear era shift: models trained on 2000-2019 over-predict recent films, and
   the random-split comparison above shows what it costs.
-- The model scripts report no confidence intervals, and the test set is modest
-  (505 films), so small score differences between models should not be
-  over-interpreted.
+- The test set is modest (505 films). The model scripts print single scores;
+  `followup_analysis.py` adds bootstrap intervals, which show that most differences
+  between models are not distinguishable, so small differences should not be
+  over-interpreted. The bootstrap covers only the sampling of test films, not
+  year-to-year market shifts.
 - Films with no recorded budget (about 23% of 2020s films) are left out of the
-  modeling.
+  modeling, and they are much smaller films than the ones kept (see Data decisions),
+  so the scores describe films with a reported budget.
+- Feature importance is descriptive: studio features partly stand in for budget and
+  marketing, and correlated features share credit.
 - A few streaming-first or event releases (e.g., *Wake Up Dead Man*, the *Eras Tour*
   concert film) reach the 600-theater cutoff without a normal theatrical run, and
   the cleaning rules do not catch all of them.
@@ -350,11 +396,11 @@ engineering and modeling can be done without the raw cache or the database.
 ## Repository layout
 
 ```
-src/              data pipeline, features, EDA, the four model scripts and the
-                  two follow-up analyses
+src/              data pipeline, features, EDA, the four model scripts, the
+                  two follow-up analyses, lasso and the reviewer follow-up analysis
 data/external/    CPIAUCNS.csv (inflation index from FRED)
 data/processed/   small CSV exports
-reports/          EDA figures, model figures (basic/)
+reports/          EDA figures, model figures (basic/), tables/ (not committed)
 ```
 
 ## Credits
