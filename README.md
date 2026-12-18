@@ -33,7 +33,7 @@ Forest, and XGBoost.
 
 ## Setup
 
-Python 3.10+ recommended.
+Python 3.10+ recommended (results in this README were produced with Python 3.15.2).
 
 ```
 python -m venv .venv
