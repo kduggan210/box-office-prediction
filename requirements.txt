@@ -1,13 +1,15 @@
-# Data collection
-pandas
+# Data collection (scraping was run in a separate environment; versions not pinned)
 requests
 beautifulsoup4
 lxml
 sqlalchemy
 
-# Modeling / analysis 
-scikit-learn
-xgboost
-matplotlib
+# Modeling / analysis (versions used for the results in this README)
+pandas==3.1.1
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+xgboost==3.4.1
+matplotlib==3.11.2
 # seaborn
 # jupyter
