@@ -409,7 +409,6 @@ Other figures are written to reports/figures/ when the scripts run and are not c
 <a href="https://www.themoviedb.org/">
   <img src="docs/images/tmdb-logo.svg" alt="TMDB logo" height="20">
 </a>
+This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 The code is MIT licensed. Film data comes from Box Office Mojo and TMDB and remains subject to their terms.
-
-This product uses the TMDB API but is not endorsed or certified by TMDB.
