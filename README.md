@@ -396,12 +396,14 @@ engineering and modeling can be done without the raw cache or the database.
 ## Repository layout
 
 ```
-src/              data pipeline, features, EDA, the four model scripts, the
-                  two follow-up analyses, lasso and the reviewer follow-up analysis
+src/              data pipeline, features, EDA, the four model scripts, lasso,
+                  and the analysis scripts (random split, error analysis, follow-up analysis)
 data/external/    CPIAUCNS.csv (inflation index from FRED)
 data/processed/   small CSV exports
-reports/          EDA figures, model figures (basic/), tables/ (not committed)
+reports/tables/   CSV outputs of followup_analysis.py: missing-budget comparison,
+                  bootstrap intervals and model differences, feature-group importance
 ```
+Figures are written to reports/figures/ when the scripts run and are not committed.
 
 ## Credits
 
