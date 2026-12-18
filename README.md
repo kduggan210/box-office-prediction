@@ -310,7 +310,7 @@ tested on; the time split is the honest estimate for forecasting new films.
 ## Data sources
 
 - Box Office Mojo (boxofficemojo.com) — domestic gross, theaters, MPAA rating
-- TMDB (themoviedb.org) — metadata, cast, crew, franchise collections.
+- TMDB (themoviedb.org) — metadata, cast, crew, franchise collections. 
 - FRED CPIAUCNS (fred.stlouisfed.org/series/cpiaucns) — Consumer Price Index for
   All Urban Consumers, all items, not seasonally adjusted. Download the CSV and
   save it as `data/external/CPIAUCNS.csv`.
@@ -356,3 +356,11 @@ data/external/    CPIAUCNS.csv (inflation index from FRED)
 data/processed/   small CSV exports
 reports/          EDA figures, model figures (basic/)
 ```
+
+## Credits
+
+<a href="https://www.themoviedb.org/">
+  <img src="docs/images/tmdb-logo.svg" alt="TMDB logo" height="20">
+</a>
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
