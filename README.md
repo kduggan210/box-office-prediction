@@ -8,28 +8,23 @@ lead actor track records). We build the dataset ourselves, then examine four
 algorithms by applying each one to it: Linear Regression, Ridge Regression, Random
 Forest, and XGBoost.
 
-## Status
+**At a glance**
 
-| Step | Script | Status |
-|------|--------|--------|
-| Box Office Mojo yearly lists (cross-check data) | `src/bom_import.py years` | done |
-| Weekend charts -> complete wide-release list | `src/bom_weekends.py` | done |
-| BOM release pages (gross, budget, MPAA, runtime, dates, IMDb ID) | `src/bom_releases.py` | done |
-| TMDB join (budget, franchise, studios, cast, crew) | `src/tmdb_import.py` | done |
-| Export joined data to CSV | `src/export_csv.py` | done |
-| Cleaning (re-releases, wide-release date, genres) | `src/build_dataset.py` | done |
-| CPI inflation adjustment | `src/adjust_cpi.py` | done |
-| Franchise release dates (for the sequel flag) | `src/tmdb_collections.py` | done |
-| Feature engineering (56 features, 7 groups) | `src/build_features.py` | done |
-| Exploratory data analysis | `src/eda.py` | done |
-| Linear regression | `src/model_linear.py` | done |
-| Ridge regression | `src/model_ridge.py` | done |
-| Random forest | `src/model_random_forest.py` | done |
-| XGBoost | `src/model_xgboost.py` | done |
-| Time split vs random split (cost of the market shift) | `src/model_random_split.py` | done |
-| Error analysis (by year, by budget band, worst misses) | `src/model_error_analysis.py` | done |
-| Lasso regression (extra; shows which features survive a penalty) | `src/model_lasso.py` | done |
-| Follow-up analyses (missing-budget bias, bootstrap intervals, feature-group importance) | `src/followup_analysis.py` | done |
+- **Best result:** XGBoost predicts within 2x of a film's actual domestic gross for 47% of
+  2022–2025 releases, versus 27% for always guessing the average.
+- **Budget does most of the work:** a 10% bigger budget goes with about a 6% bigger gross.
+  Studio is the next most useful factor; director and lead-actor history add little.
+- **The market shifted:** models trained on 2000–2019 over-predict recent films by about
+  1.9x. A random train/test split hides this (60% within 2x instead of 47%), so every
+  score here comes from training on older films and testing on newer ones.
+- **Breakouts can't be predicted from pre-release information:** the biggest misses are
+  hits like *Top Gun: Maverick* and *Barbie*.
+
+An earlier, simpler version of this project is
+[box-office-analyzer](https://github.com/kduggan210/box-office-analyzer); its README
+explains what this one fixes.
+
+<img src="docs/images/budget_bands.png" alt="Median domestic gross rises with budget" width="650">
 
 ## Setup
 
@@ -290,6 +285,8 @@ Films with a recorded budget, scored on the 2022-2025 films (n = 505):
 | Ridge regression (alpha = 10) | 0.28 | 2.15x | 45.9% |
 | Random forest (depth 12) | 0.34 | 2.17x | 45.1% |
 | XGBoost (depth 6, 167 rounds) | 0.34 | 2.09x | 47.1% |
+
+<img src="docs/images/model_scores.png" alt="Share of 2022–2025 films each model predicts within 2x" width="650">
 
 - All four models beat the baseline by a wide margin. The random forest and
   XGBoost add about 0.06 of R2 over the linear models. XGBoost has the smallest
