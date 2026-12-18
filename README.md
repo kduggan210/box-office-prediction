@@ -4,9 +4,9 @@
 Regression models that predict a wide-release movie's total
 domestic (North America) gross from information available before release (budget,
 genre, runtime, MPAA rating, studio, release timing, franchise status, and director /
-lead actor track records). We build the dataset ourselves, then examine four
-algorithms by applying each one to it: Linear Regression, Ridge Regression, Random
-Forest, and XGBoost.
+lead actor track records). I built the dataset myself from Box Office Mojo and TMDB, 
+then compared four algorithms on it: Linear Regression, Ridge Regression, Random Forest, 
+and XGBoost.
 
 **At a glance**
 
@@ -65,6 +65,7 @@ python src/adjust_cpi.py              # constant-dollar columns -> movies_adjust
 python src/tmdb_collections.py        # release dates of every film in each franchise
 python src/build_features.py          # features.csv, feature_groups.csv
 python src/eda.py                     # figures and summary tables for exploration
+python src/readme_charts.py           # the two README charts in docs/images/
 ```
 
 Then the four models. Each is a short, standalone script (no shared helper file):
@@ -399,6 +400,7 @@ data/external/    CPIAUCNS.csv (inflation index from FRED)
 data/processed/   small CSV exports
 reports/tables/   CSV outputs of followup_analysis.py: missing-budget comparison,
                   bootstrap intervals and model differences, feature-group importance
+docs/images/      README charts (from readme_charts.py) and the TMDB logo
 ```
 Figures are written to reports/figures/ when the scripts run and are not committed.
 
